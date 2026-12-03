@@ -1,0 +1,34 @@
+# Maintainer: Hull City Chinese Supporters Network <debug@hullcity.org.uk>
+pkgname=timeline-analyzer
+pkgver=1.0
+pkgrel=1
+pkgdesc="History event log analyzer (states, life cycles, restorations, wars)"
+arch=('any')
+url="https://steamcommunity.com/workshop/"
+license=('custom:freeware')
+depends=('python' 'tk' 'noto-fonts-cjk')
+options=('!strip' '!emptydirs')
+install="${pkgname}.install"
+source=()
+
+package() {
+  install -dm755 "$pkgdir/usr/lib/$pkgname/assets"
+  install -dm755 "$pkgdir/usr/bin"
+  install -dm755 "$pkgdir/usr/share/applications"
+  install -dm755 "$pkgdir/usr/share/icons/hicolor/256x256/apps"
+  install -dm755 "$pkgdir/usr/share/doc/$pkgname"
+
+  install -m644 "$startdir"/src/*.py "$pkgdir/usr/lib/$pkgname/"
+  install -m644 "$startdir"/assets/icon.png "$pkgdir/usr/lib/$pkgname/assets/"
+  install -m644 "$startdir"/assets/icon.png \
+      "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
+  install -m644 "$startdir"/README_Linux.md "$pkgdir/usr/share/doc/$pkgname/"
+
+  printf '#!/bin/sh\nexec python3 /usr/lib/%s/app_fast.py "$@"\n' "$pkgname" \
+      > "$pkgdir/usr/bin/$pkgname"
+  chmod 755 "$pkgdir/usr/bin/$pkgname"
+
+  sed "s|@BIN@|$pkgname|g" "$startdir/timeline-analyzer.desktop" \
+      > "$pkgdir/usr/share/applications/$pkgname.desktop"
+  chmod 644 "$pkgdir/usr/share/applications/$pkgname.desktop"
+}

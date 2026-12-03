@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Timeline Analyzer
+Name[zh_CN]=Timeline Analyzer（历史事件分析器）
+GenericName=History Event Analyzer
+Comment=Analyze history event logs: states, cycles, restorations, wars
+Comment[zh_CN]=解析历史事件日志：国家实体、存亡周期、复国、战争
+Exec=@BIN@ %f
+TryExec=@BIN@
+Icon=timeline-analyzer
+Terminal=false
+Categories=Utility;Education;
+MimeType=text/plain;
+Keywords=history;timeline;analyzer;模拟;历史;
+StartupNotify=true

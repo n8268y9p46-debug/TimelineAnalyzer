@@ -1,0 +1,6 @@
+/.gradle/
+/local.properties
+/app/build/
+/app/build-rust/
+/build/
+**/__pycache__/

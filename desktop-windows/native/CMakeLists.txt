@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.22)
+project(timeline_js LANGUAGES C)
+
+set(archive "${CMAKE_CURRENT_SOURCE_DIR}/quickjs-0.18.0.tar.gz")
+file(SHA256 "${archive}" checksum)
+if(NOT checksum STREQUAL "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd")
+    message(FATAL_ERROR "Unexpected QuickJS-ng source archive")
+endif()
+file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
+     PATTERNS "quickjs-0.18.0/*.h" "quickjs-0.18.0/*.c")
+set(qjs "${CMAKE_CURRENT_BINARY_DIR}/quickjs-0.18.0")
+add_library(timeline_js SHARED script.c
+    "${qjs}/quickjs.c" "${qjs}/libregexp.c" "${qjs}/libunicode.c" "${qjs}/dtoa.c")
+target_include_directories(timeline_js PRIVATE "${qjs}")
+target_compile_definitions(timeline_js PRIVATE QUICKJS_NG_BUILD _GNU_SOURCE)
+set_target_properties(timeline_js PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_VISIBILITY_PRESET hidden)
+if(MSVC)
+    target_compile_options(timeline_js PRIVATE /utf-8)
+endif()
+if(ANDROID)
+    target_link_libraries(timeline_js PRIVATE m)
+endif()

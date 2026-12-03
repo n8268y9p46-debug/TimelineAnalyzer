@@ -1,0 +1,11 @@
+<resources>
+    <style name="TimelineTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#f0f0f0</item>
+        <item name="android:navigationBarColor">#f0f0f0</item>
+        <item name="android:windowBackground">#f0f0f0</item>
+        <item name="android:colorAccent">#0078d7</item>
+    </style>
+</resources>

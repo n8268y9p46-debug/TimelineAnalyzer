@@ -1,0 +1,114 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python' apply false
+}
+
+def rustEngine = providers.gradleProperty('timelineRust').isPresent()
+if (!rustEngine) apply plugin: 'com.chaquo.python'
+if (rustEngine) layout.buildDirectory = layout.projectDirectory.dir('build-rust')
+
+android {
+    namespace 'org.hullcity.timeline_analyzer'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId(rustEngine ? 'org.hullcity.timeline_analyzer.rust' : 'org.hullcity.timeline_analyzer')
+        minSdk 26
+        targetSdk 36
+        versionCode 6
+        versionName '1.1.3'
+        buildConfigField 'boolean', 'RUST_ENGINE', rustEngine.toString()
+        manifestPlaceholders = [timelineLabel: 'Timeline Analyzer']
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+android.sourceSets.main.java.srcDir(rustEngine ? 'src/rustBackend/java' : 'src/pythonBackend/java')
+
+def pythonCommand = providers.gradleProperty('timelinePython').orElse('python')
+def desktopSource = rootProject.layout.projectDirectory.dir('../02_源码库_SimHistoryAnalyzer')
+def generatedPython = layout.buildDirectory.dir('generated/timelinePython')
+def generatedJni = layout.buildDirectory.dir('generated/timelineJni')
+def sdkDirectory = androidComponents.sdkComponents.sdkDirectory
+def prepareJni = tasks.register('prepareTimelineJni', Exec) {
+    def builder = rootProject.file('tools/build_native.py')
+    inputs.file(builder)
+    inputs.dir(desktopSource.dir('native'))
+    outputs.dir(generatedJni)
+    doFirst {
+        commandLine pythonCommand.get(), builder, sdkDirectory.get().asFile,
+                    desktopSource.dir('native').asFile, generatedJni.get().asFile
+    }
+}
+android.sourceSets.main.jniLibs.srcDir(generatedJni.get().asFile)
+def preparePython = tasks.register('prepareTimelinePython', Exec) {
+    def generator = rootProject.file('tools/prepare_python.py')
+    inputs.file(generator)
+    inputs.files(['app.py', 'app_fast.py', 'core_patch.py', 'export_guard.py',
+                  'i18n.py', 'langpacks.py', 'notice.py', 'startup.py', 'analysis_cache.py',
+                  'script_rules.py', 'filename_tools.py', 'bannerlord_mode.py', 'ai_api_client.py',
+                  'assets/QUICKJS-LICENSE.txt'].collect { desktopSource.file(it) })
+    outputs.dir(generatedPython)
+    commandLine pythonCommand.get(), generator, desktopSource.asFile, generatedPython.get().asFile
+}
+
+if (!rustEngine) chaquopy {
+    defaultConfig {
+        version = '3.12'
+        buildPython(pythonCommand.get())
+    }
+    sourceSets {
+        main {
+            srcDir(generatedPython.get().asFile)
+        }
+    }
+}
+
+def prepareRust = null
+if (rustEngine) {
+    def ios = rootProject.layout.projectDirectory.dir('../06_iOS_TimelineAnalyzer')
+    def rustJni = layout.buildDirectory.dir('generated/rustJni')
+    def rustAssets = layout.buildDirectory.dir('generated/rustAssets')
+    android.sourceSets.main.jniLibs.srcDir(rustJni.get().asFile)
+    android.sourceSets.main.assets.srcDir(rustAssets.get().asFile)
+    prepareRust = tasks.register('prepareTimelineRust', Exec) {
+        dependsOn(prepareJni)
+        inputs.files(rootProject.file('tools/build_rust.py'), rootProject.file('tools/rust_jni.c'),
+                     ios.file('tools/prepare.py'), ios.file('core/Cargo.lock'), ios.file('core/Cargo.toml'),
+                     ['app.py', 'core_patch.py', 'i18n.py', 'langpacks.py', 'notice.py', 'startup.py',
+                      'script_rules.py', 'assets/QUICKJS-LICENSE.txt'].collect { desktopSource.file(it) })
+        inputs.files(fileTree(ios.dir('core/src').asFile) { include '**/*.rs' })
+        inputs.dir(generatedJni)
+        outputs.dirs(rustJni, rustAssets)
+        doFirst {
+            commandLine pythonCommand.get(), rootProject.file('tools/build_rust.py'), sdkDirectory.get().asFile,
+                        ios.asFile, generatedJni.get().asFile, rustJni.get().asFile, rustAssets.get().asFile,
+                        layout.buildDirectory.dir('cargo-target').get().asFile
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name ==~ /merge.*PythonSources/) {
+        dependsOn(preparePython)
+    }
+    if (name ==~ /merge.*JniLibFolders/) {
+        dependsOn(prepareJni)
+    }
+    if (rustEngine && name ==~ /merge.*(Assets|JniLibFolders)/) {
+        dependsOn(prepareRust)
+    }
+}
