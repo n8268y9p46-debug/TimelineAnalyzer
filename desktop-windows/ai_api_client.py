@@ -98,7 +98,7 @@ class AiApiConfig:
             return url
         if url.endswith("/v1") or url.endswith("/v1beta") or url.endswith("/openai"):
             return url + "/chat/completions"
-        return url + "/chat/completions"
+        return url + "/v1/chat/completions"
 
     def to_dict(self) -> dict:
         return asdict(self)

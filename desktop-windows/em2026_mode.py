@@ -517,13 +517,14 @@ class Em2026Panel(tk.Frame):
         )
         if not p:
             return
+        import export_guard
         with open(p, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.writer(f)
             w.writerow(["日期", "级别", "赛事", "赛制", "队伍1", "比分1", "比分2", "队伍2", "胜方", "是否主队", "主队胜", "MVP"])
             for m in self.data["matches"]:
-                w.writerow([
+                w.writerow([export_guard._safe(v) for v in (
                     m.get("date", ""), m.get("tier", ""), m.get("tournament_name", ""), m.get("bo", ""),
                     m.get("team1_name", ""), m.get("score1", 0), m.get("score2", 0), m.get("team2_name", ""),
                     m.get("winner_name", ""), m.get("is_user", False), m.get("user_won", False), m.get("mvp_name", ""),
-                ])
+                )])
         messagebox.showinfo("导出成功", f"已保存至：{p}")

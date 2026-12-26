@@ -81,7 +81,7 @@ def _build_index(rules):
         inner = [o for o in uniq if o != k and o in k]
         if inner:
             subs[k] = inner
-    pat = app.re.compile("|".join(app.re.escape(k) for k in sorted(uniq, key=len, reverse=True)))
+    pat = app.re.compile("(?=(" + "|".join(app.re.escape(k) for k in sorted(uniq, key=len, reverse=True)) + "))")
     return pat, kw_rules, subs
 
 

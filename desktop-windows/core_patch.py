@@ -73,10 +73,11 @@ def repair_unmatched(self):
         else:
             kept.append(raw)
 
+    repaired_n = len(lines) - len(kept)
     self.events[key] = kept
     self.cat_count[key] = len(kept)
-    # 概览页的「已归类 / 未识别 / 百分比」都读 self.unknown，必须一起更新
-    self.unknown = len(kept)
+    # 概览页的「已归类 / 未识别 / 百分比」都读 self.unknown，必须一起同步扣减
+    self.unknown = max(0, self.unknown - repaired_n) if hasattr(self, "unknown") else len(kept)
     for c, n in stats.items():
         self.cat_count[c] = self.cat_count.get(c, 0) + n
     # 清掉派生缓存，避免用到修复前的旧值
@@ -143,7 +144,8 @@ def _repair_one(self, y, mo, da, body, raw):
             e = None
         if e is not None:
             e.deaths.append((y, mo, da, "【原文残缺】"))
-            e.killer = "【原文残缺】"
+            if not e.killer:
+                e.killer = "【原文残缺】"
             e.touch(y)
             self.raw_by_key[("die", e.name, y, mo, da)] = raw
             self.inferred.setdefault(e.name, []).append((y, raw, "占位词截断"))
@@ -152,7 +154,8 @@ def _repair_one(self, y, mo, da, body, raw):
         ent_ = self.ents.get(m.group(1))
         if ent_ is not None:
             ent_.deaths.append((y, mo, da, "【原文残缺】"))
-            ent_.killer = "【原文残缺】"
+            if not ent_.killer:
+                ent_.killer = "【原文残缺】"
             ent_.touch(y)
             self.raw_by_key[("die", m.group(1), y, mo, da)] = raw
             self.repaired.add(raw)
@@ -176,7 +179,8 @@ def _repair_one(self, y, mo, da, body, raw):
         e = self._resolve_bare(m.group(1), y)
         if e is not None:
             e.deaths.append((y, mo, da, "【原文残缺】"))
-            e.killer = "【原文残缺】"
+            if not e.killer:
+                e.killer = "【原文残缺】"
             e.touch(y)
             self.raw_by_key[("die", e.name, y, mo, da)] = raw
             self.inferred.setdefault(e.name, []).append(
@@ -199,7 +203,8 @@ def _repair_one(self, y, mo, da, body, raw):
         v = m.group(1)
         e = self.ent(v)
         e.deaths.append((y, mo, da, "【原文残缺】"))
-        e.killer = "【原文残缺】"
+        if not e.killer:
+            e.killer = "【原文残缺】"
         e.touch(y)
         self.raw_by_key[("die", v, y, mo, da)] = raw
         self.repaired.add(raw)
